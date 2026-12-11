@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: devopsLabs
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "devopsLabs"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [frontend, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    build: ./nginx
+    ports: ["127.0.0.1:80:80"]
+    volumes:
+      - ./nginx/dist:/public:ro
+    networks: [frontend]
+    depends_on: [api]
+
+networks:
+  frontend: {}
+  backend: {}
+
+volumes:
+  pgdata: {}
