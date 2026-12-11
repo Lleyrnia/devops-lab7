@@ -1,0 +1,47 @@
+name: Full tests
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    name: Full tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lab7_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      DB_ADDR: localhost
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: lab7_test
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка зависимостей
+        run: |
+          iconv -f CP1251 -t UTF-8 README.md -o /tmp/backend-readme
+          cp /tmp/backend-readme README.md
+          python -m pip install . pytest httpx
+      - name: Все тесты
+        run: python -m pytest -v tests/
